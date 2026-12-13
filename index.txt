@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PureWhite BG — Free Background Remover</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .dropzone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 2rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 1.25rem;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .dropzone p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+
+    .btn {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.25rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      width: 100%;
+      text-align: center;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .control-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .control-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .bg-options {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .bg-option {
+      flex: 1;
+      padding: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .bg-option.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    select {
+      width: 100%;
+      padding: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+
+    .preview-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 400px;
+      background: repeating-conic-gradient(#f1f5f9 0% 25%, #ffffff 0% 50%) 50% / 20px 20px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      padding: 1rem;
+    }
+
+    .preview-area img,
+    .preview-area canvas {
+      max-width: 100%;
+      max-height: 460px;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .status {
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      min-height: 1.25rem;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 4px solid #e2e8f0;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 0.75rem;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>PureWhite BG</h1>
+    <p>100% Free &amp; Private — Runs directly in your browser</p>
+  </header>
+
+  <main class="container">
+    <!-- Left Panel: Controls -->
+    <section class="card">
+      <div class="dropzone" id="dropzone">
+        <strong>Click or drag &amp; drop an image</strong>
+        <p>Supports PNG, JPG, WebP</p>
+        <input type="file" id="fileInput" accept="image/*" class="hidden" />
+      </div>
+
+      <div class="control-group">
+        <label>Background Style</label>
+        <div class="bg-options">
+          <button class="bg-option active" data-bg="white">Pure White</button>
+          <button class="bg-option" data-bg="transparent">Transparent</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label for="formatSelect">Output Format</label>
+        <select id="formatSelect">
+          <option value="image/jpeg">JPG (Best for Pure White)</option>
+          <option value="image/png">PNG (High-Res / Transparent)</option>
+        </select>
+      </div>
+
+      <button class="btn" id="downloadBtn" disabled>Download Image</button>
+      <div class="status" id="statusText">Upload an image to begin.</div>
+    </section>
+
+    <!-- Right Panel: Result Preview -->
+    <section class="card">
+      <div class="preview-area" id="previewArea">
+        <p id="placeholderText" style="color: var(--muted);">Your processed image will appear here</p>
+        <div id="loader" class="hidden" style="text-align: center;">
+          <div class="spinner" style="margin: 0 auto 0.75rem;"></div>
+          <p style="font-size: 0.9rem; color: var(--muted);">Removing background...</p>
+        </div>
+        <canvas id="resultCanvas" class="hidden"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { removeBackground } from "https://esm.sh/@imgly/background-removal@1.4.5";
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const statusText = document.getElementById("statusText");
+    const placeholderText = document.getElementById("placeholderText");
+    const loader = document.getElementById("loader");
+    const canvas = document.getElementById("resultCanvas");
+    const ctx = canvas.getContext("2d");
+    const formatSelect = document.getElementById("formatSelect");
+    const bgButtons = document.querySelectorAll(".bg-option");
+
+    let currentBg = "white";
+    let foregroundImg = null;
+
+    // Upload triggers
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files.length) handleFile(e.target.files[0]);
+    });
+
+    // Background toggle
+    bgButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        bgButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentBg = btn.dataset.bg;
+        if (currentBg === "transparent") formatSelect.value = "image/png";
+        renderCanvas();
+      });
+    });
+
+    // Process image
+    async function handleFile(file) {
+      if (!file.type.startsWith("image/")) {
+        statusText.textContent = "Please upload a valid image file.";
+        return;
+      }
+
+      placeholderText.classList.add("hidden");
+      canvas.classList.add("hidden");
+      loader.classList.remove("hidden");
+      downloadBtn.disabled = true;
+      statusText.textContent = "Loading AI model & processing (first run may take ~15s)...";
+
+      try {
+        const blob = await removeBackground(file);
+        const url = URL.createObjectURL(blob);
+
+        const img = new Image();
+        img.onload = () => {
+          foregroundImg = img;
+          renderCanvas();
+          loader.classList.add("hidden");
+          canvas.classList.remove("hidden");
+          downloadBtn.disabled = false;
+          statusText.textContent = `Done! (${img.width} × ${img.height} px)`;
+          URL.revokeObjectURL(url);
+        };
+        img.src = url;
+      } catch (err) {
+        console.error(err);
+        loader.classList.add("hidden");
+        placeholderText.classList.remove("hidden");
+        statusText.textContent = "Error processing image. Make sure you are running via a local server (http://).";
+      }
+    }
+
+    // Draw result on canvas with Pure White (#FFFFFF) or Transparent background
+    function renderCanvas() {
+      if (!foregroundImg) return;
+      canvas.width = foregroundImg.width;
+      canvas.height = foregroundImg.height;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (currentBg === "white") {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      ctx.drawImage(foregroundImg, 0, 0);
+    }
+
+    // Download result
+    downloadBtn.addEventListener("click", () => {
+      const mimeType = formatSelect.value;
+      const ext = mimeType === "image/png" ? "png" : "jpg";
+      const link = document.createElement("a");
+      link.download = `purewhite-image.${ext}`;
+      link.href = canvas.toDataURL(mimeType, 0.95);
+      link.click();
+    });
+  </script>
+</body>
+</html>
